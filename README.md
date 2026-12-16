@@ -18,3 +18,5 @@ BUFFER_SIZE is optional: 64 to 1048576 bytes, default 4096.
 
 - sparse_copy.c - the program
 - Makefile - build with the course flags
+
+The sparse_copy executable was built and tested on the college Linux VM (Ubuntu 24.04).
