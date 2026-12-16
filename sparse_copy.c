@@ -1,6 +1,6 @@
 /* sparse_copy.c - copy a file, skip zero runs to make a sparse file */
 
-/* turn on POSIX functions (ftruncate, fchmod) under -std=c17 */
+/* needed with -std=c17, or ftruncate and fchmod are not declared */
 #define _POSIX_C_SOURCE 200809L
 
 #include <errno.h>    /* errno */
@@ -19,10 +19,11 @@
  * fd:   where to write (1 = stdout, 2 = stderr)
  * text: string to write, ends with '\0'
  */
-static void write_str(int fd, const char *text)
+void write_str(int fd, const char *text)
 {
-    ssize_t result = write(fd, text, strlen(text));
-    (void)result;   /* nothing to do if printing fails */
+    if (write(fd, text, strlen(text)) == -1) {
+        return;   /* printing failed, nothing more to do */
+    }
 }
 
 /*
@@ -31,7 +32,7 @@ static void write_str(int fd, const char *text)
  * name:   file name
  * reason taken from errno with strerror
  */
-static void print_error(const char *action, const char *name)
+void print_error(const char *action, const char *name)
 {
     write_str(STDERR_FILENO, "Error: ");
     write_str(STDERR_FILENO, action);
@@ -48,7 +49,7 @@ static void print_error(const char *action, const char *name)
  * asks again until the answer line is exactly y/Y or n/N
  * returns 1 for yes, 0 for no or end of input, -1 on read error
  */
-static int ask_overwrite(const char *dst_name)
+int ask_overwrite(const char *dst_name)
 {
     char c;
     char answer;
@@ -100,7 +101,7 @@ static int ask_overwrite(const char *dst_name)
  * c: the byte
  * returns 1 if c is the char '0' or the null byte '\0', else 0
  */
-static int is_zero_byte(char c)
+int is_zero_byte(char c)
 {
     if (c == '0' || c == '\0') {
         return 1;
@@ -115,7 +116,7 @@ static int is_zero_byte(char c)
  * len: how many bytes
  * returns 0 on success, -1 on error (errno is set)
  */
-static int write_all(int fd, const char *buf, size_t len)
+int write_all(int fd, const char *buf, size_t len)
 {
     size_t done = 0;
     ssize_t n;
@@ -141,7 +142,7 @@ static int write_all(int fd, const char *buf, size_t len)
  * total:              out - total bytes read from source
  * returns 0 on success, -1 on error (message already printed)
  */
-static int copy_sparse(int src_fd, int dst_fd, char *buf, long buffer_size,
+int copy_sparse(int src_fd, int dst_fd, char *buf, long buffer_size,
                        const char *src_name, const char *dst_name, off_t *total)
 {
     ssize_t n;
@@ -201,7 +202,7 @@ static int copy_sparse(int src_fd, int dst_fd, char *buf, long buffer_size,
  * text: the number as text, e.g. "512"
  * returns the size, or -1 if not a whole number in 64..1048576
  */
-static long parse_buffer_size(const char *text)
+long parse_buffer_size(const char *text)
 {
     char *end;
     long value;
